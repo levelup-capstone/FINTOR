@@ -2,19 +2,19 @@
 
 **역할: PM · 풀스택**
 
-PM으로 API 명세와 일정을 관리하면서, 백엔드에서는 **뉴스 수집·인기 뉴스, 인증 의존성, 외부 API 호출 제한 대응, 레벨·경험치**를, 프론트엔드에서는 **모의투자 시뮬레이터 화면과 화면–API 연동**을 맡았습니다.
+PM으로 일정을 관리하고 팀원들과 API 명세를 함께 작성하면서, 백엔드에서는 **뉴스 수집·인기 뉴스, 외부 API 호출 제한 대응, 레벨·경험치**를, 프론트엔드에서는 **모의투자 시뮬레이터 화면 UI와 대시보드·뉴스 화면**을 맡았습니다.
 
 각 항목에는 근거가 되는 커밋과 파일을 붙였습니다. 이후 팀원이 고친 부분은 따로 밝혔습니다.
 
 | 영역 | 주요 작업 | 근거 |
 |---|---|---|
 | 백엔드 | 뉴스 수집 파이프라인 구축, 24시간 인기 뉴스 | `38fc552`, `0aa175f` |
-| 백엔드 | JWT 인증 의존성 `get_current_user`, 레벨 API | `c705702` |
+| 백엔드 | 레벨 API, 머지 중 사라진 인증 의존성·설문 API 복구 | `c705702` |
 | 백엔드 | 외부 시세 API 호출 제한 대응 (yfinance 배치, KIS 토큰 캐싱) | `37fb8ca`, `1d2a593` |
 | 백엔드 · 프론트 | 레벨·경험치 산출 로직과 UI | `ea35949` |
 | 백엔드 · 프론트 | 시뮬레이터 평가액 계산, 건너뛴 날짜 처리 | `522e300`, `578a704` |
-| 프론트 | 시뮬레이터 4개 화면, 공통 요청 함수 `apiCall`, 대시보드, 온보딩 | `29f3a40`, `578a704` 외 |
-| 협업 | API 명세서, 배포 전 개발용 코드 정리 | [문서](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit), `6829120` |
+| 프론트 | 시뮬레이터 4개 화면 UI, 공통 요청 함수 `apiCall`, 대시보드, 온보딩 | `29f3a40`, `578a704` 외 |
+| 협업 | 일정 관리, API 명세서 공동 작성, 배포 전 개발용 코드 정리 | [문서](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit), `6829120` |
 
 > `frontend/src/app/components/ui/*`는 첫 커밋(`5f1dfd6`)에서 Figma Make로 생성해 들어온 UI 컴포넌트 라이브러리(shadcn/ui)입니다. 직접 작성한 코드가 아니어서 아래 기여에 넣지 않았습니다.
 
@@ -38,7 +38,7 @@ PM으로 API 명세와 일정을 관리하면서, 백엔드에서는 **뉴스 �
 ```
 
 - **서버 시작이 막히지 않게**: 첫 수집을 요청 처리와 분리해 백그라운드 스레드로 돌리고, 이후에는 스케줄러가 30분마다 실행합니다. ([`main.py`](../../backend/main.py))
-- **외부 요청 실패에 대비**: 키워드별 API 호출 실패, 본문 스크래핑 실패(타임아웃 5초), 날짜 파싱 실패를 각각 건너뛰게 해서 일부가 실패해도 파이프라인 전체가 멈추지 않습니다.
+- **외부 요청 실패에 대비**: 본문 스크래핑이 실패하면(타임아웃 5초) 요약문으로 대신하고, 네이버 API가 오류 응답을 준 키워드와 날짜를 읽지 못한 기사는 건너뜁니다. 그 밖의 예외(네트워크 오류 등)는 바깥에서 잡아 서버는 멈추지 않지만, 그 회차 수집은 거기서 끝나고 다음 회차에 다시 시도합니다.
 
 **이후 팀원이 바꾼 부분.** 처음에는 Gemini로 분석했고, 이후 팀원 ngw12358이 OpenAI로 바꾸고 프롬프트를 다듬었습니다. 제목이 비슷한 기사를 걸러 내는 TF-IDF 중복 검사(`86645f9`)도 ngw12358의 작업입니다.
 
@@ -53,11 +53,10 @@ PM으로 API 명세와 일정을 관리하면서, 백엔드에서는 **뉴스 �
 - 뉴스 목록 응답에도 24시간 조회수를 붙이되, 목록의 뉴스 id들만 `IN` 조건으로 한 번에 집계해 뉴스마다 쿼리를 날리지 않게 했습니다. → `crud.get_view_counts_24h_map()`
 - 프론트: 대시보드 인기 뉴스 섹션을 1분마다 갱신하고, 카드 클릭 시 조회 기록 후 원문을 새 탭으로 엽니다.
 
-### 3. JWT 인증 의존성과 레벨 API (`c705702`)
+### 3. 레벨 API와 머지 사고 복구 (`c705702`)
 
-- **`get_current_user`** ([`dependencies.py`](../../backend/dependencies.py)): `Authorization: Bearer` 헤더의 JWT를 검증해 현재 사용자를 돌려주는 FastAPI 의존성입니다. 현재 로그인이 필요한 엔드포인트 21개(게임 8, 퀴즈 8, 사용자 3, 설문 2)가 이 함수를 공통으로 씁니다. 토큰 만료, 서명 검증 실패, 존재하지 않는 사용자를 구분해 모두 401로 응답합니다. (토큰 발급은 카카오 로그인 담당 ngw12358이 작성)
-- **레벨 API**: `UserLevel` 모델과 레벨 조회 API를 추가하고 대시보드에 연결했습니다.
-- **머지 사고 복구**: 브랜치를 합치는 과정에서 사라진 설문 저장 API와 `Survey` 모델을 복원했습니다.
+- **레벨 API**: `UserLevel` 모델과 레벨 조회 API(`GET /api/v1/users/{user_id}/level`)를 추가하고 대시보드에 연결했습니다.
+- **머지 사고 복구**: 브랜치를 합치는 과정에서 ngw12358이 작성한(`20d11de`) JWT 인증 의존성 `get_current_user`와 `Survey` 모델, 설문 저장 API(`POST /api/survey`)가 사라졌습니다. 이를 찾아 복원해서 로그인이 필요한 API가 다시 동작하게 했습니다. `get_current_user`는 지금 [`dependencies.py`](../../backend/dependencies.py)에 있고, 로그인이 필요한 엔드포인트 21개가 이 함수를 씁니다.
 
 ### 4. 외부 시세 API 호출 제한 대응 (`37fb8ca`, `1d2a593`)
 
@@ -89,21 +88,21 @@ PM으로 API 명세와 일정을 관리하면서, 백엔드에서는 **뉴스 �
 
 ### 7. 모의투자 시뮬레이터 4개 화면
 
-4개 화면을 처음 만들고(`29f3a40`, `578a704`) 이후 계산 방식과 UX를 고쳐 나갔습니다. 게임 진행 API와 일부 연동 코드는 ngw12358이 작성했습니다.
+4개 화면의 구성과 UI를 처음 만들었습니다(`29f3a40`, 결과 화면은 `578a704`). 처음에는 더미 데이터로 만들었고, 백엔드 게임 API 연동은 ngw12358이 했습니다(`059dff2`). 그 뒤 평가액 계산 방식과 진행 UX는 본인이 고쳐 나갔습니다.
 
-| 화면 | 파일 | 내용 |
-|---|---|---|
-| 시즌 목록 | [`SimulatorOverview.tsx`](../../frontend/src/app/pages/SimulatorOverview.tsx) | 시즌 카드, 종료한 시즌은 CLEAR 상태와 점수·랭킹 표시 |
-| 시즌 대시보드 | [`SimulatorDashboard.tsx`](../../frontend/src/app/pages/SimulatorDashboard.tsx) | 거시 지표, 자산 가격 차트, 그날의 뉴스, 리밸런싱 모달, 매매 확정, 투자 판단 근거 태그 |
-| 캘린더 | [`SimulatorCalendar.tsx`](../../frontend/src/app/pages/SimulatorCalendar.tsx) | 7일 타임라인, 일별 배분 변화, 실현 손익, 날짜별 태그·메모, 다음 날로 넘어가기 |
-| 결과 | [`SimulatorResult.tsx`](../../frontend/src/app/pages/SimulatorResult.tsx) | 최종 수익, 자산 추이 차트, 점수·랭킹, AI 회고 카드 |
+| 화면 | 파일 | 본인 작업 | 팀원 작업 |
+|---|---|---|---|
+| 시즌 목록 | [`SimulatorOverview.tsx`](../../frontend/src/app/pages/SimulatorOverview.tsx) | 시즌 카드, 종료한 시즌의 CLEAR 상태와 점수·랭킹 표시 | |
+| 시즌 대시보드 | [`SimulatorDashboard.tsx`](../../frontend/src/app/pages/SimulatorDashboard.tsx) | 화면 구성, 그날의 뉴스, 리밸런싱 모달, 매매 확정, 투자 판단 근거 태그 | 자산 가격 차트, 거시 지표 데이터 연동 (ngw12358) |
+| 캘린더 | [`SimulatorCalendar.tsx`](../../frontend/src/app/pages/SimulatorCalendar.tsx) | 7일 타임라인, 일별 배분 변화, 실현 손익, 날짜별 태그·메모, 다음 날로 넘어가기 | |
+| 결과 | [`SimulatorResult.tsx`](../../frontend/src/app/pages/SimulatorResult.tsx) | 화면 구성, 최종 수익, 자산 추이 차트 | 점수·랭킹 (ngw12358), AI 회고 (dolami12가 처음 만들고 ngw12358이 개편) |
 
 - **비중 합계 100% 초과 방지** (`06218c3`): 한 자산 비중을 바꿀 때 다른 자산 합을 고려해 100%를 넘지 않게 제한하고, 그래도 넘으면 경고 배너를 띄웁니다.
 - **진행 흐름** (`5d5c6fc`, `ed5e7e9`): 캘린더에서 바로 다음 날로 넘어갈 수 있게 하되, 그날 매매를 확정한 뒤에만 가능하게 했습니다. 시즌이 바뀌어도 이전 시즌의 태그·메모가 남던 버그(localStorage 키에 참여 id가 없던 문제)를 고쳤습니다.
 
 ### 8. 공통 요청 함수 `apiCall` (`578a704`)
 
-시뮬레이터 API 함수마다 반복되던 요청·에러 처리를 하나로 모았습니다. → [`simulatorApi.ts`](../../frontend/src/app/pages/simulatorApi.ts) (파일 자체와 개별 API 함수는 ngw12358이 작성)
+시뮬레이터 API 함수마다 반복되던 요청·에러 처리를 하나로 모았습니다. → [`simulatorApi.ts`](../../frontend/src/app/pages/simulatorApi.ts) (파일 자체, 인증 헤더 함수 `authHeaders()`, 대부분의 개별 API 함수는 ngw12358이 작성)
 
 ```ts
 async function apiCall<T>(path: string, init: RequestInit = {}, fallback: T | null = null): Promise<T | null> {
@@ -130,13 +129,13 @@ async function apiCall<T>(path: string, init: RequestInit = {}, fallback: T | nu
 
 ### 9. 대시보드 · 뉴스 · 로그인 화면
 
-- [`Dashboard.tsx`](../../frontend/src/app/pages/Dashboard.tsx): 시장 지수, 추천 포트폴리오, 레벨 연동(`6a4e89b`, `c705702`). 이후 인기 뉴스 섹션, 시뮬레이터 4가지 상태 카드(참여 전·오늘 미완료·오늘 완료·시즌 종료), 헤더 시장 지수 티커를 추가했습니다(`fe5f811`).
+- [`Dashboard.tsx`](../../frontend/src/app/pages/Dashboard.tsx): 시장 지수, 레벨 연동(`6a4e89b`, `c705702`). 이후 인기 뉴스 섹션, 시뮬레이터 4가지 상태 카드(참여 전·오늘 미완료·오늘 완료·시즌 종료), 헤더 시장 지수 티커를 추가했습니다(`fe5f811`).
 - [`News.tsx`](../../frontend/src/app/pages/News.tsx): 뉴스 목록, 호재·중립·악재 표시, 받아온 뉴스의 태그를 빈도순 필터로 보여 주는 "태그별로 보기"(`a5da9ae`)
 - [`Login.tsx`](../../frontend/src/app/pages/Login.tsx), [`KakaoCallback.tsx`](../../frontend/src/app/pages/KakaoCallback.tsx): 로그인 화면과 카카오 로그인 프론트 라우팅 (배경 영상은 eoqkf, 카카오 로그인 백엔드는 ngw12358)
 
 ### 10. 온보딩
 
-- **투자 성향 설문** ([`Survey.tsx`](../../frontend/src/app/pages/Survey.tsx)): 신규 회원 설문 화면과 API 연동, 추천 포트폴리오 표시 (`a2ba00e`, `0649b2e`)
+- **투자 성향 설문** ([`Survey.tsx`](../../frontend/src/app/pages/Survey.tsx)): 신규 회원 설문 화면과 API 연동 (`a2ba00e`, `0649b2e`). 설문 뒤 추천 포트폴리오를 보여 주던 부분은 이후 ngw12358이 투자 성향 결과 화면으로 바꿨습니다(`fbdc309`).
 - **사이트 투어** ([`TourContext.tsx`](../../frontend/src/app/components/TourContext.tsx), [`TourOverlay.tsx`](../../frontend/src/app/components/TourOverlay.tsx)): 첫 로그인 사용자에게 대시보드 → 퀴즈 → 시뮬레이터 → 뉴스 순서로 8단계 안내. 안내 상자가 화면 밖으로 나가지 않도록 위치를 자동으로 바꿉니다 (`7320e44`).
 - **시뮬레이터 튜토리얼** ([`SimulatorTourOverlay.tsx`](../../frontend/src/app/components/SimulatorTourOverlay.tsx)): 첫 시즌 진입 시 7단계 안내 (`6e0b294`)
 
@@ -144,7 +143,8 @@ async function apiCall<T>(path: string, init: RequestInit = {}, fallback: T | nu
 
 ## 협업
 
-- **API 명세서**: 기능별 요청·응답 형식, 에러 응답, 관련 DB 테이블, 프론트 구현 흐름을 정리했습니다. 카카오 로그인, 설문·포트폴리오, 지수 시세, 포트폴리오 조회, 레벨 조회, 포트폴리오 추천, 뉴스·인기 뉴스를 다룹니다. → [API 명세서 (Google Docs)](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit)
+- **일정 관리**: PM으로 팀 개발 일정을 관리했습니다.
+- **API 명세서 (팀 공동 작성)**: 팀원들과 함께 기능별 요청·응답 형식, 에러 응답, 관련 DB 테이블, 프론트 구현 흐름을 정리했습니다. 카카오 로그인, 설문, 지수 시세, 레벨 조회, 뉴스·인기 뉴스를 다룹니다. 초기 설계 문서라서 이후 제거된 포트폴리오 조회·추천 기능도 들어 있습니다. → [API 명세서 (Google Docs)](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit)
 - **배포 준비** (`6829120`, `522e300`): 배포 전에 개발용 엔드포인트(`/dev/*`), 테스트 버튼, 개발용 로그인 라우트, 쓰지 않는 코드를 정리했습니다. 프론트·백엔드 `.dockerignore`를 추가해 Docker 빌드 범위를 줄였습니다.
 
 ---
