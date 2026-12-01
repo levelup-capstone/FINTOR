@@ -48,9 +48,9 @@ flowchart LR
 
 | 팀원 | 역할 | 주요 작업 |
 |---|---|---|
-| [kimwonwoo1111](https://github.com/kimwonwoo1111) (김원우) | PM · 풀스택 | **백엔드**: 뉴스 수집 파이프라인 구축, 24시간 인기 뉴스, 외부 시세 API 호출 제한 대응, 레벨·경험치 산출 로직, 레벨 조회 API · **프론트**: 모의투자 시뮬레이터 4개 화면 UI, 공통 요청 함수 `apiCall`, 대시보드·뉴스 화면, 온보딩 · **협업**: 일정 관리, [API 명세서](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit) 공동 작성 → [상세](docs/contributions/kimwonwoo1111.md) |
-| [ngw12358](https://github.com/ngw12358) | 백엔드 | 카카오 로그인 백엔드, JWT 인증 의존성, 시뮬레이터 게임 API와 점수 산출·랭킹, 시뮬레이터 화면–API 연동, AI 회고 리포트 개편, 퀴즈 백엔드와 시즌 운영, 뉴스 분석 개선(OpenAI 전환, TF-IDF 중복 검사), Supabase 전환과 배포 |
-| [dolami12](https://github.com/dolami12) | 백엔드 · 데이터 | 시뮬레이터 시나리오 데이터, LLM 기반 시즌 피드백(AI 회고 초기 구현), 시장 지수 수집, 학습 탭, GitHub Actions 자동 배포 |
+| [kimwonwoo1111](https://github.com/kimwonwoo1111) (김원우) | PM · 풀스택 | **백엔드**: 24시간 인기 뉴스, 외부 시세 API 호출 제한 대응, 레벨·경험치 산출 로직, 시뮬레이터 평가액 계산, 팀원 브랜치 통합 · **프론트**: 모의투자 시뮬레이터 4개 화면 UI, 공통 요청 함수 `apiCall`, 대시보드·뉴스 화면, 온보딩 · **협업**: 일정 관리, [API 명세서](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit) 공동 작성 → [상세](docs/contributions/kimwonwoo1111.md) |
+| [ngw12358](https://github.com/ngw12358) | 백엔드 | 카카오 로그인 백엔드, JWT 인증 의존성, 시뮬레이터 게임 API와 점수 산출·랭킹, 시뮬레이터 화면–API 연동, AI 회고 리포트 개편, 퀴즈 백엔드와 시즌 운영, 뉴스 수집·LLM 분석 파이프라인(이후 OpenAI 전환, TF-IDF 중복 검사), Supabase 전환과 배포 |
+| [dolami12](https://github.com/dolami12) | 백엔드 · 데이터 | 시뮬레이터 시나리오 데이터, LLM 기반 시즌 피드백(AI 회고 초기 구현), 시장 지수 수집, 레벨 조회 API, 학습 탭, GitHub Actions 자동 배포 |
 | [eoqkf](https://github.com/eoqkf) | 디자인 | 로그인 화면 배경 영상, 파비콘 |
 
 ## API
