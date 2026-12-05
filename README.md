@@ -104,17 +104,7 @@
 
 ## 아키텍처
 
-```mermaid
-flowchart LR
-    U[사용자 브라우저] --> FE["Frontend<br/>React + TypeScript (Vite)"]
-    FE -- "/api 프록시" --> BE["Backend<br/>FastAPI + SQLAlchemy"]
-    BE --> DB[("PostgreSQL<br/>(Supabase)")]
-    BE --> KA[Kakao OAuth]
-    BE --> OAI["OpenAI API<br/>뉴스 분석 · AI 평가"]
-    BE --> NV[Naver 뉴스 검색 API]
-    BE --> MK["yfinance · KIS · Finnhub<br/>시장 지수"]
-    GA["GitHub Actions<br/>(release 브랜치 push)"] -- SSH --> EC2["AWS EC2<br/>docker compose"]
-```
+![FINTOR 서비스 아키텍처](docs/images/architecture.png)
 
 - 백엔드 시작 시 APScheduler가 **시장 지수 5분, 뉴스 30분, 퀴즈 시즌 경험치 지급 1시간** 간격으로 백그라운드 작업을 돌립니다. → [`backend/main.py`](backend/main.py)
 - AI 평가는 생성 비용이 커서 처음 생성한 결과를 DB에 저장해 두고 다시 사용합니다.
@@ -127,7 +117,7 @@ flowchart LR
 | 구분 | 사용 기술 |
 |---|---|
 | Frontend | React 18, TypeScript, Vite, React Router, Tailwind CSS, Recharts |
-| Backend | FastAPI, SQLAlchemy, APScheduler, PyJWT, scikit-learn(TF-IDF), BeautifulSoup(뉴스 본문 수집) |
+| Backend | FastAPI, APScheduler, scikit-learn(TF-IDF), BeautifulSoup(뉴스 본문 수집) |
 | Database | PostgreSQL (Supabase) |
 | AI · 외부 API | OpenAI API(GPT-5.5), Kakao Login, Naver 뉴스 검색, yfinance, 한국투자증권(KIS) Open API, Finnhub |
 | Infra | Docker Compose, AWS EC2, GitHub Actions |
@@ -139,7 +129,7 @@ flowchart LR
 | 팀원 | 역할 | 주요 작업 |
 |---|---|---|
 | [kimwonwoo1111](https://github.com/kimwonwoo1111) | PM · 풀스택 | **백엔드**: 24시간 인기 뉴스, 외부 시세 API 호출 제한 대응, 레벨·경험치 산출 로직, 시뮬레이터 평가액 계산, 팀원 브랜치 통합 · **프론트**: 모의투자 시뮬레이터 4개 화면 UI, 공통 요청 함수 `apiCall`, 대시보드·뉴스 화면, 온보딩 · **협업**: 일정 관리, [API 명세서](https://docs.google.com/document/d/1_JoLlr3xXDROh7A50tuofb9pa-6lR53meIGAr-e6uE8/edit) 공동 작성 |
-| [ngw12358](https://github.com/ngw12358) | Back-end | 카카오 로그인 백엔드, JWT 인증 의존성, 시뮬레이터 게임 API와 점수 산출·랭킹, 시뮬레이터 화면–API 연동, AI 평가 개편, 퀴즈 백엔드와 시즌 운영(가중치 기반 문제 출제), 뉴스 수집·LLM 분석 파이프라인(이후 OpenAI 전환, TF-IDF 중복 검사), 시뮬레이터 날짜 진행 방식(day_index) 개편, 백엔드 기능별 구조 리팩터링 |
+| [ngw12358](https://github.com/ngw12358) | Back-end | 카카오 로그인 백엔드, JWT 인증 의존성, 시뮬레이터 게임 API와 점수 산출·랭킹, 시뮬레이터 화면–API 연동, AI 평가 개선, 퀴즈 백엔드와 시즌 운영(가중치 기반 문제 출제), 뉴스 수집·LLM 분석 파이프라인(이후 OpenAI 전환, TF-IDF 중복 검사), 시뮬레이터 날짜 진행 방식(day_index) 개편, 백엔드 기능별 구조 리팩터링 |
 | [dolami12](https://github.com/dolami12) | Back-end · Infra(배포 · CI/CD) | 시뮬레이터 시나리오 데이터, AI 평가 초기 구현, 시장 지수 수집, 레벨 조회 API, 학습 탭, GitHub Actions 자동 배포 |
 | [eoqkf](https://github.com/eoqkf) | Front-end | 로그인 화면 배경 영상, 파비콘 |
 
@@ -194,7 +184,7 @@ FINTOR/
 ├── backend/
 │   ├── main.py              # 앱 생성, 라우터 등록, 시드·스케줄러 시작
 │   ├── routers/             # auth, survey, market, game, quiz, user
-│   ├── db/                  # SQLAlchemy 모델, 스키마, CRUD
+│   ├── db/                  # 모델, 스키마, CRUD
 │   ├── utils/               # 시장 지수 수집, 뉴스 파이프라인, 시뮬레이터 점수 산출
 │   └── seeds/               # 시나리오·퀴즈 초기 데이터
 ├── frontend/
@@ -202,7 +192,7 @@ FINTOR/
 │       ├── pages/           # 화면 (Dashboard, News, Simulator*, Quiz, Survey ...)
 │       ├── components/      # 공통 컴포넌트 (Header, Sidebar, 투어, 레벨업 모달 ...)
 │       └── components/ui/   # UI 컴포넌트 라이브러리 (shadcn/ui 기반 생성 코드)
-├── docs/images/             # README 화면 이미지
+├── docs/images/             # README 화면 · 아키텍처 이미지
 ├── docker-compose.yml
 └── .github/workflows/deploy.yml   # release 브랜치 → EC2 배포
 ```
